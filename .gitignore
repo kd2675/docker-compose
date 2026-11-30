@@ -1,0 +1,14 @@
+# Local OS and IDE files
+.DS_Store
+/.idea/go.imports.xml
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+
+# Container runtime data
+/mattermostV2/volumes/
