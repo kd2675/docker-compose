@@ -4,7 +4,7 @@ name: redis-10480
 services:
   redis-10480:
     container_name: redis-10480
-    image: redis:latest
+    image: redis:7.4.12
     networks:
       - network_prod
     ports:
