@@ -7,6 +7,7 @@ services:
       context: /data/git/second
       dockerfile: /data/git/second/service-batch/Dockerfile
     container_name: service-batch-10180
+    init: true
     image: kimd0/service-batch:latest
     networks:
       - network_prod
@@ -15,6 +16,8 @@ services:
     environment:
       - TZ=Asia/Seoul
       - USE_PROFILE=prod
+      - NEWS_SEARCH_ENABLED=${NEWS_SEARCH_ENABLED:-true}
+      - NEWS_SEARCH_URL=${NEWS_SEARCH_URL:-http://news-search:18081}
     volumes:
       - service-batch-10180:/data
     healthcheck:
