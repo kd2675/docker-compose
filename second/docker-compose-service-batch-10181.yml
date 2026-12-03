@@ -13,6 +13,10 @@ services:
       - network_prod
     ports:
       - 10181:10180
+    env_file:
+      - path: ${SERVICE_BATCH_LOTTO_ENV_FILE:-${HOME}/.config/service-batch/lotto.env}
+        required: false
+        format: raw
     environment:
       - TZ=Asia/Seoul
       - USE_PROFILE=prod
