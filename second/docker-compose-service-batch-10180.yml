@@ -14,7 +14,7 @@ services:
     ports:
       - 10180:10180
     env_file:
-      - path: ${SERVICE_BATCH_LOTTO_ENV_FILE:-${HOME}/.config/service-batch/lotto.env}
+      - path: ${SERVICE_BATCH_ENV_FILE:-../../second/service-batch/.env}
         required: false
         format: raw
     environment:
