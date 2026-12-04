@@ -12,11 +12,14 @@ services:
       context: /data/git/second
       dockerfile: /data/git/second/service-batch/Dockerfile
     container_name: service-batch-backup-10182
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 75s
     image: kimd0/service-batch:latest
     networks:
       - network_prod
     ports:
-      - 10182:10180
+      - 127.0.0.1:10182:10180
     env_file:
       - path: ${SERVICE_BATCH_ENV_FILE:-../../second/service-batch/.env}
         required: false
@@ -24,6 +27,11 @@ services:
     environment:
       - TZ=Asia/Seoul
       - USE_PROFILE=prod-backup
+      - SERVER_PORT=10180
+      - NEWS_SEARCH_ENABLED=${NEWS_SEARCH_ENABLED:-true}
+      - NEWS_SEARCH_URL=${NEWS_SEARCH_URL:-http://news-search:18081}
+      - BATCH_DURABLE_DISPATCH_ENABLED=${BATCH_DURABLE_DISPATCH_ENABLED:-false}
+      - MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED=${MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED:-false}
     volumes:
       - service-batch-backup-10182:/data
     healthcheck:
