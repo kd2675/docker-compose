@@ -3,6 +3,11 @@ name: server-bus-20230
 
 services:
   server-bus-20230:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     build:
       context: /data/git/second
       dockerfile: /data/git/second/server-bus/Dockerfile

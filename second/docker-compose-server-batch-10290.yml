@@ -3,6 +3,11 @@ name: server-batch-10290
 
 services:
   server-batch-10290:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     build:
       context: /data/git/second
       dockerfile: /data/git/second/server-batch/Dockerfile

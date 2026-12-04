@@ -3,6 +3,11 @@ name: mysql-10490
 
 services:
   mysql-10490:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     container_name: mysql-10490
     image: mysql:latest
     networks:

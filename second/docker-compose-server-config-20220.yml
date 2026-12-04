@@ -3,6 +3,11 @@ name: server-config-20220
 
 services:
   server-config-20220:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     build:
       context: /data/git/second
       dockerfile: /data/git/second/server-config/Dockerfile

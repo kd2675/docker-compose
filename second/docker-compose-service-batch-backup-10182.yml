@@ -3,6 +3,11 @@ name: service-batch-backup-10182
 
 services:
   service-batch-backup-10182:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     build:
       context: /data/git/second
       dockerfile: /data/git/second/service-batch/Dockerfile

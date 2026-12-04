@@ -1,0 +1,9 @@
+services:
+  mattermost:
+    logging: &docker-logging
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+  postgres:
+    logging: *docker-logging

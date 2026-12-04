@@ -3,6 +3,11 @@ name: service-batch-10180
 
 services:
   service-batch-10180:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     build:
       context: /data/git/second
       dockerfile: /data/git/second/service-batch/Dockerfile

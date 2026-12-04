@@ -2,6 +2,11 @@ version: '3.8'
 name: jenkins
 services:
   jenkins:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     container_name: jenkins
     build:
       context: /data/git/docker-compose/jenkins

@@ -3,6 +3,11 @@ name: redis-20480
 
 services:
   redis-20480:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     container_name: redis-20480
     image: redis:7.4.12
     networks:
