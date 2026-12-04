@@ -3,6 +3,8 @@
 10180과 10181은 같은 `kimd0/service-batch:latest` 이미지를 사용한다.
 한 번만 빌드한다. 교체할 워커를 Eureka에서 `OUT_OF_SERVICE`로 표시하고 게이트웨이 후보에서 빠진 것을 확인한 뒤 종료한다. 새 워커가 게이트웨이 후보에 들어오면 다음 워커를 교체한다.
 
+워커 정의는 `service-batch` 저장소의 `deploy/compose.10180.yaml`, `deploy/compose.10181.yaml`, `deploy/compose.backup-10182.yaml`에서 관리한다. 이 저장소의 기존 워커 Compose 경로는 Jenkins가 해당 정의를 읽는 참조다. 순차 배포 스크립트는 `service-batch`의 파일을 직접 사용한다.
+
 배포 서버의 `~/.config/jenkins-deploy/service-batch-routing.env`에 내부 게이트웨이 헤더를 `SERVER_CLOUD_INTERNAL_HEADER`로 설정한다. 이 파일은 배포 계정만 읽을 수 있게 관리한다.
 
 이 저장소에서 서버의 Bash로 스크립트를 전달해 실행할 수 있다.
@@ -45,7 +47,7 @@ ssh -T -o BatchMode=yes -o ConnectTimeout=10 -p 122 \
 
 이 스크립트는 이미 실행 중인 두 service-batch 인스턴스의 갱신용이다. 최초 설치나 고장 난 10181 복구용이 아니다. 실패하면 뒤 단계로 진행하지 않으며, 이미 교체한 컨테이너나 fast-forward한 소스를 자동으로 되돌리지는 않는다.
 
-`server-batch` 스케줄러는 별도 애플리케이션이므로 이 스크립트에서 배포하지 않는다. 스케줄 변경이 있으면 해당 애플리케이션의 별도 배포도 필요하다. 상위 second 저장소의 Gradle 파일이나 compose 설정 변경도 해당 저장소에서 먼저 반영해야 한다.
+스케줄 변경은 `server-batch` 저장소에서 배포한다. 공통 Gradle 설정은 상위 `second` 저장소에서, 워커 Compose 변경은 `service-batch` 저장소에서 반영한다.
 
 게이트웨이가 종료할 워커로 새 요청을 보내지 않는 것을 확인한 뒤 Compose의 75초 종료 유예시간을 적용한다. 이미 시작한 작업은 워커의 정상 종료 설정으로 마무리한다.
 

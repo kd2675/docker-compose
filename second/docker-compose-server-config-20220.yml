@@ -1,34 +1,10 @@
-version: '3.8'
+# Compatibility entry point for the existing Jenkins job.
 name: server-config-20220
-
 services:
   server-config-20220:
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
-    build:
-      context: /data/git/second
-      dockerfile: /data/git/second/server-config/Dockerfile
-    container_name: server-config-20220
-    image: kimd0/server-config:latest
-    networks:
-      - network_dev
-    ports:
-      - 20220:10220
-    environment:
-      - TZ=Asia/Seoul
-      - USE_PROFILE=native
-      - USE_EUREKA_URL=http://kimd0.iptime.org:20210/eureka/
-    volumes:
-      - server-config-20220:/data
-    healthcheck:
-      test: curl -f http://localhost:20220/actuator/health || exit 1
-      interval: 60s
-      retries: 5
-      start_period: 20s
-      timeout: 10s
+    extends:
+      file: ../../second/server-config/deploy/compose.dev.yaml
+      service: server-config-20220
 networks:
   network_dev:
     external: true

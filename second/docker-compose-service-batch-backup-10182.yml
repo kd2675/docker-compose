@@ -1,45 +1,10 @@
-version: '3.8'
+# Compatibility entry point for the existing Jenkins job.
 name: service-batch-backup-10182
-
 services:
   service-batch-backup-10182:
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
-    build:
-      context: /data/git/second
-      dockerfile: /data/git/second/service-batch/Dockerfile
-    container_name: service-batch-backup-10182
-    init: true
-    restart: unless-stopped
-    stop_grace_period: 75s
-    image: kimd0/service-batch:latest
-    networks:
-      - network_prod
-    ports:
-      - 127.0.0.1:10182:10180
-    env_file:
-      - path: ${SERVICE_BATCH_ENV_FILE:-../../second/service-batch/.env}
-        required: false
-        format: raw
-    environment:
-      - TZ=Asia/Seoul
-      - USE_PROFILE=prod-backup
-      - SERVER_PORT=10180
-      - NEWS_SEARCH_ENABLED=${NEWS_SEARCH_ENABLED:-true}
-      - NEWS_SEARCH_URL=${NEWS_SEARCH_URL:-http://news-search:18081}
-      - BATCH_DURABLE_DISPATCH_ENABLED=${BATCH_DURABLE_DISPATCH_ENABLED:-false}
-      - MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED=${MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED:-false}
-    volumes:
-      - service-batch-backup-10182:/data
-    healthcheck:
-      test: curl -f http://localhost:10180/actuator/health || exit 1
-      interval: 60s
-      retries: 5
-      start_period: 20s
-      timeout: 10s
+    extends:
+      file: ../../second/service-batch/deploy/compose.backup-10182.yaml
+      service: service-batch-backup-10182
 networks:
   network_prod:
     external: true
