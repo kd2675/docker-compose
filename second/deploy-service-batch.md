@@ -3,7 +3,7 @@
 10180과 10181은 같은 `kimd0/service-batch:latest` 이미지를 사용한다.
 한 번만 빌드한다. 교체할 워커를 Eureka에서 `OUT_OF_SERVICE`로 표시하고 게이트웨이 후보에서 빠진 것을 확인한 뒤 종료한다. 새 워커가 게이트웨이 후보에 들어오면 다음 워커를 교체한다.
 
-워커 정의는 `service-batch` 저장소의 `deploy/compose.10180.yaml`, `deploy/compose.10181.yaml`, `deploy/compose.backup-10182.yaml`에서 관리한다. 이 저장소의 기존 워커 Compose 경로는 Jenkins가 해당 정의를 읽는 참조다. 순차 배포 스크립트는 `service-batch`의 파일을 직접 사용한다.
+워커 정의는 `service-batch` 저장소의 `deploy/compose.10180.yaml`, `deploy/compose.10181.yaml`, `deploy/compose.backup-10182.yaml`에서 관리한다. Jenkins와 이 저장소의 순차 배포 스크립트는 기본 워커 두 대의 파일을 프로젝트에서 직접 읽는다.
 
 배포 서버의 `~/.config/jenkins-deploy/service-batch-routing.env`에 내부 게이트웨이 헤더를 `SERVER_CLOUD_INTERNAL_HEADER`로 설정한다. 이 파일은 배포 계정만 읽을 수 있게 관리한다.
 
