@@ -13,6 +13,7 @@ services:
       dockerfile: /data/git/second/service-batch/Dockerfile
     container_name: service-batch-10180
     init: true
+    stop_grace_period: 75s
     image: kimd0/service-batch:latest
     networks:
       - network_prod
@@ -27,6 +28,8 @@ services:
       - USE_PROFILE=prod
       - NEWS_SEARCH_ENABLED=${NEWS_SEARCH_ENABLED:-true}
       - NEWS_SEARCH_URL=${NEWS_SEARCH_URL:-http://news-search:18081}
+      - BATCH_DURABLE_DISPATCH_ENABLED=${BATCH_DURABLE_DISPATCH_ENABLED:-false}
+      - MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED=${MATTERMOST_AUTOMATIC_CHANNEL_RESET_ENABLED:-false}
     volumes:
       - service-batch-10180:/data
     healthcheck:
