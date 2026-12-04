@@ -1,4 +1,3 @@
-version: '3.8'
 name: jenkins
 services:
   jenkins:
@@ -9,16 +8,32 @@ services:
         max-file: "5"
     container_name: jenkins
     build:
-      context: /data/git/docker-compose/jenkins
+      context: ../jenkins
       dockerfile: Dockerfile
-    image: kimd0/jenkins:latest
+    image: kimd0/jenkins:2.580.3-jdk21
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /data/jenkins:/var/jenkins_home
-      - /home/groot/.ssh:/root/.ssh
+      - type: bind
+        source: /data/jenkins
+        target: /var/jenkins_home
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /data/jenkins-deploy-ssh
+        target: /var/jenkins_home/.ssh
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "8700:8080"
-      - "50000:50000"
     restart: unless-stopped
-    privileged: true
-    user: root
+    stop_grace_period: 60s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1:8080/login"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
