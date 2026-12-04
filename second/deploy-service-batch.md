@@ -1,7 +1,9 @@
 # service-batch 순차 배포
 
 10180과 10181은 같은 `kimd0/service-batch:latest` 이미지를 사용한다.
-한 번만 빌드하고, 10181을 유지하면서 10180을 교체한 뒤, 새 10180의 healthcheck가 통과하면 10181을 교체한다.
+한 번만 빌드한다. 교체할 워커를 Eureka에서 `OUT_OF_SERVICE`로 표시하고 게이트웨이 후보에서 빠진 것을 확인한 뒤 종료한다. 새 워커가 게이트웨이 후보에 들어오면 다음 워커를 교체한다.
+
+배포 서버의 `~/.config/jenkins-deploy/service-batch-routing.env`에 내부 게이트웨이 헤더를 `SERVER_CLOUD_INTERNAL_HEADER`로 설정한다. 이 파일은 배포 계정만 읽을 수 있게 관리한다.
 
 이 저장소에서 서버의 Bash로 스크립트를 전달해 실행할 수 있다.
 
@@ -31,7 +33,7 @@ ssh -T -o BatchMode=yes -o ConnectTimeout=10 -p 122 \
 
 ## 기존 쉘과의 차이
 
-- `sleep 20`을 제거했다. 기존 compose에 이미 있는 `/actuator/health` healthcheck를 `up --wait --wait-timeout 300`으로 확인한다. 첫 인스턴스 실패 시 두 번째 인스턴스 교체를 실행하지 않는다. 두 번째 실패도 배포 실패로 반환한다.
+- `up --wait --wait-timeout 300`의 컨테이너 헬스 체크와 게이트웨이의 실제 라우팅 목록을 함께 확인한다. 교체 전까지 다른 주 워커가 라우팅 가능해야 한다. 교체 시작 전에 중단돼 기존 컨테이너가 여전히 정상이라면 Eureka 상태 오버라이드를 해제한다.
 - `build`를 교체 단계와 분리했다. 빌드 실패 시 현재 컨테이너들을 유지한다.
 - 두 기동 명령 모두 `--no-build --pull never`로 방금 만든 로컬 이미지를 사용한다. `--force-recreate`로 교체를 명시하며, 실제 실행 이미지 ID가 빌드 이미지와 같은지도 검사한다.
 - Dockerfile이 같이 컴파일하는 `common-core`, `common-database`, `common-log`, `service-batch`를 모두 `origin/master`로 fast-forward한다.
@@ -45,6 +47,6 @@ ssh -T -o BatchMode=yes -o ConnectTimeout=10 -p 122 \
 
 `server-batch` 스케줄러는 별도 애플리케이션이므로 이 스크립트에서 배포하지 않는다. 스케줄 변경이 있으면 해당 애플리케이션의 별도 배포도 필요하다. 상위 second 저장소의 Gradle 파일이나 compose 설정 변경도 해당 저장소에서 먼저 반영해야 한다.
 
-healthcheck 통과가 Eureka/Gateway의 모든 캐시 갱신 또는 진행 중 배치 작업의 종료까지 보장하지는 않는다. 이 변경은 두 컨테이너를 정상 기동 확인 후 순차 교체하는 방식이며, 완전한 무중단이나 실행 중 작업의 무손실을 보장하는 방식은 아니다.
+게이트웨이가 종료할 워커로 새 요청을 보내지 않는 것을 확인한 뒤 Compose의 75초 종료 유예시간을 적용한다. 이미 시작한 작업은 워커의 정상 종료 설정으로 마무리한다.
 
 참고: [Docker Compose up 공식 옵션](https://docs.docker.com/reference/cli/docker/compose/up/).

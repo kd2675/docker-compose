@@ -11,6 +11,7 @@ first=service-batch-10180
 second=service-batch-10181
 first_file="$compose_root/second/docker-compose-service-batch-10180.yml"
 second_file="$compose_root/second/docker-compose-service-batch-10181.yml"
+rollout=(python3 "$compose_root/second/roll-service-batch-worker.py")
 repos=(common-core common-database common-log service-batch)
 stage=preflight
 
@@ -116,6 +117,7 @@ if [[ "$image" != 'kimd0/service-batch:latest' || "$second_image" != "$image" ]]
     exit 1
 fi
 require_healthy "$second"
+"${rollout[@]}" check "$first" "$second"
 if [[ "$NEWS_SEARCH_ENABLED" == true ]]; then
     search_url="${NEWS_SEARCH_URL:-http://news-search:18081}"
     readiness=$(docker exec "$second" curl -fsS --max-time 5 "${search_url%/}/actuator/health/readiness")
@@ -151,16 +153,16 @@ stage=build
 docker compose "${first_compose[@]}" build "$first"
 expected_image=$(docker image inspect --format '{{.Id}}' "$image")
 
-# Only replace the second instance after the first passes its configured healthcheck.
+# Wait for the gateway to see each drain and replacement before proceeding.
 stage=replace-10180
 require_healthy "$second"
-docker compose "${first_compose[@]}" up -d --no-deps --no-build --pull never \
+"${rollout[@]}" replace "$first" "$second" -- docker compose "${first_compose[@]}" up -d --no-deps --no-build --pull never \
     --force-recreate --wait --wait-timeout "$wait_timeout" "$first"
 require_healthy "$first"
 require_image "$first"
 
 stage=replace-10181
-docker compose "${second_compose[@]}" up -d --no-deps --no-build --pull never \
+"${rollout[@]}" replace "$second" "$first" -- docker compose "${second_compose[@]}" up -d --no-deps --no-build --pull never \
     --force-recreate --wait --wait-timeout "$wait_timeout" "$second"
 require_healthy "$first"
 require_healthy "$second"
