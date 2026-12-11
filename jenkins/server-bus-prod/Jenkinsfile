@@ -1,0 +1,68 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+    }
+
+    parameters {
+        string(
+            name: 'GIT_REVISION',
+            defaultValue: '',
+            trim: true,
+            description: '검증할 전체 커밋 SHA를 입력합니다. 비워두면 master의 체크아웃 커밋을 사용합니다.'
+        )
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                dir('automation') {
+                    checkout changelog: false, poll: false, scm: scm
+                }
+                dir('server-bus') {
+                    script {
+                        def source = checkout(
+                            changelog: false,
+                            poll: false,
+                            scm: scmGit(
+                                branches: [[name: '*/master']],
+                                userRemoteConfigs: [[
+
+                                    url: 'https://github.com/kd2675/server-bus.git'
+                                ]]
+                            )
+                        )
+                        env.SERVER_BUS_CHECKOUT_SHA = source.GIT_COMMIT
+                    }
+                }
+            }
+        }
+
+        stage('Select revision') {
+            steps {
+                script {
+                    env.SERVER_BUS_SELECTED_SHA = sh(
+                        returnStdout: true,
+                        script: '''
+                            bash automation/jenkins/server-bus-prod/verify.sh resolve \
+                                "$WORKSPACE/server-bus" "$SERVER_BUS_CHECKOUT_SHA" "$GIT_REVISION"
+                        '''
+                    ).trim()
+                    echo "Selected server-bus revision ${env.SERVER_BUS_SELECTED_SHA}"
+                }
+            }
+        }
+
+        stage('Verify image and Compose') {
+            steps {
+                sh '''
+                    bash automation/jenkins/server-bus-prod/verify.sh verify \
+                        "$WORKSPACE/server-bus" "$SERVER_BUS_CHECKOUT_SHA" "$SERVER_BUS_SELECTED_SHA"
+                '''
+            }
+        }
+    }
+}
