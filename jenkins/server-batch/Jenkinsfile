@@ -1,0 +1,63 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+    }
+
+    parameters {
+        booleanParam(
+            name: 'VERIFY_ONLY',
+            defaultValue: false,
+            description: '현재 서버의 체크아웃, Compose 설정과 컨테이너 상태를 검사합니다.'
+        )
+        string(
+            name: 'GIT_REVISION',
+            defaultValue: '',
+            trim: true,
+            description: '이전 버전을 선택할 때 전체 커밋 SHA를 입력합니다. 비워두면 master의 체크아웃 커밋을 사용합니다.'
+        )
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                dir('automation') {
+                    checkout changelog: false, poll: false, scm: scm
+                }
+                dir('server-batch') {
+                    script {
+                        def source = checkout(
+                            changelog: true,
+                            poll: true,
+                            scm: scmGit(
+                                branches: [[name: '*/master']],
+                                userRemoteConfigs: [[url: 'https://github.com/kd2675/server-batch.git']]
+                            )
+                        )
+                        env.SERVER_BATCH_CHECKOUT_SHA = source.GIT_COMMIT
+                    }
+                }
+            }
+        }
+
+        stage('Verify or deploy') {
+            steps {
+                script {
+                    withEnv([
+                        "SERVER_BATCH_VERIFY_ONLY=${params.VERIFY_ONLY}",
+                        "SERVER_BATCH_GIT_REVISION=${params.GIT_REVISION ?: ''}"
+                    ]) {
+                        sh '''
+                            bash automation/jenkins/server-batch/deploy.sh \
+                                "$WORKSPACE/server-batch" "$SERVER_BATCH_CHECKOUT_SHA" \
+                                "$SERVER_BATCH_GIT_REVISION" "$SERVER_BATCH_VERIFY_ONLY"
+                        '''
+                    }
+                }
+            }
+        }
+    }
+}
