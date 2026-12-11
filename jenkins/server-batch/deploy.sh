@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# != 4 ]]; then
-    echo "Usage: $0 <server-batch-checkout> <checkout-sha> <requested-sha> <verify-only>" >&2
+if [[ $# != 4 && $# != 5 ]]; then
+    echo "Usage: $0 <server-batch-checkout> <checkout-sha> <requested-sha> <verify-only> [preflight|execute]" >&2
     exit 2
 fi
 
@@ -10,10 +10,16 @@ checkout_dir="$1"
 checkout_sha="$2"
 requested_sha="$3"
 verify_only="$4"
+action="${5:-execute}"
 
 case "$verify_only" in
     true|false) ;;
     *) echo "VERIFY_ONLY must be true or false" >&2; exit 2 ;;
+esac
+
+case "$action" in
+    preflight|execute) ;;
+    *) echo "Action must be preflight or execute" >&2; exit 2 ;;
 esac
 
 if [[ ! "$checkout_sha" =~ ^[0-9a-f]{40}$ ]] ||
@@ -33,6 +39,11 @@ if [[ -n "$requested_sha" ]]; then
         echo "GIT_REVISION is not a commit on the configured Jenkins branch" >&2
         exit 2
     fi
+fi
+
+if [[ "$action" == preflight ]]; then
+    printf 'Validated server-batch revision %s\n' "${requested_sha:-$checkout_sha}"
+    exit 0
 fi
 
 printf 'Server-batch target %s (verify only: %s)\n' "${requested_sha:-$checkout_sha}" "$verify_only"

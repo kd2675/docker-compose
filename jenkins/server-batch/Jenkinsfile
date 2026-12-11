@@ -1,3 +1,17 @@
+def runServerBatch(String action, String label) {
+    withEnv([
+        "SERVER_BATCH_ACTION=${action}",
+        "SERVER_BATCH_VERIFY_ONLY=${params.VERIFY_ONLY}",
+        "SERVER_BATCH_GIT_REVISION=${params.GIT_REVISION ?: ''}"
+    ]) {
+        sh label: label, script: '''
+            bash automation/jenkins/server-batch/deploy.sh \
+                "$WORKSPACE/server-batch" "$SERVER_BATCH_CHECKOUT_SHA" \
+                "$SERVER_BATCH_GIT_REVISION" "$SERVER_BATCH_VERIFY_ONLY" "$SERVER_BATCH_ACTION"
+        '''
+    }
+}
+
 pipeline {
     agent any
 
@@ -43,19 +57,25 @@ pipeline {
             }
         }
 
-        stage('Verify or deploy') {
+        stage('Preflight') {
             steps {
                 script {
-                    withEnv([
-                        "SERVER_BATCH_VERIFY_ONLY=${params.VERIFY_ONLY}",
-                        "SERVER_BATCH_GIT_REVISION=${params.GIT_REVISION ?: ''}"
-                    ]) {
-                        sh '''
-                            bash automation/jenkins/server-batch/deploy.sh \
-                                "$WORKSPACE/server-batch" "$SERVER_BATCH_CHECKOUT_SHA" \
-                                "$SERVER_BATCH_GIT_REVISION" "$SERVER_BATCH_VERIFY_ONLY"
-                        '''
+                    runServerBatch('preflight', 'Validate server-batch revision')
+                    if (params.VERIFY_ONLY) {
+                        runServerBatch('execute', 'Verify remote server-batch environment')
                     }
+                }
+            }
+        }
+
+        stage('Deploy & health check') {
+            when {
+                expression { params.VERIFY_ONLY == false }
+            }
+
+            steps {
+                script {
+                    runServerBatch('execute', 'Deploy server-batch and verify health')
                 }
             }
         }
